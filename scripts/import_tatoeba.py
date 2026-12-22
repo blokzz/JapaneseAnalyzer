@@ -17,6 +17,7 @@ from app.config import get_settings
 from app.db.neo4j import neo4j_client
 from app.models.sentence import SentenceCreate
 from app.services.embeddings import EmbeddingService
+from app.services.kanji import link_words_to_kanji
 from app.services.tokenizer import TokenizerService
 
 
@@ -125,6 +126,9 @@ async def _batch_insert_tx(tx, records: list[dict]) -> None:
         """,
         records=records,
     )
+
+    await link_words_to_kanji(tx, [t["lemma"] for r in records for t in r["tokens"]])
+
 
 async def main(limit: int, batch_size: int) -> None:
     settings = get_settings()
