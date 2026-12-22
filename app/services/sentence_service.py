@@ -8,6 +8,7 @@ from app.models.token import Token
 from app.services.tokenizer import TokenizerService
 from app.services.llm import LLMService
 from app.services.embeddings import EmbeddingService
+from app.services.kanji import link_words_to_kanji
 class SentenceService:
     def __init__(
         self,
@@ -112,6 +113,7 @@ class SentenceService:
             sentence_id=sentence_id,
             tokens=token_data,
         )
+        await link_words_to_kanji(tx, [t.lemma for t in tokens])
 
 
         result = await tx.run("MATCH (s:Sentence {id: $id}) RETURN s", id=sentence_id)

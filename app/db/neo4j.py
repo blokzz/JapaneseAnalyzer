@@ -43,6 +43,10 @@ class Neo4jClient:
                 FOR (w:Word) REQUIRE w.lemma IS UNIQUE
             """)
             await session.run("""
+                CREATE CONSTRAINT kanji_character_unique IF NOT EXISTS
+                FOR (k:Kanji) REQUIRE k.character IS UNIQUE
+            """)
+            await session.run("""
                 CREATE VECTOR INDEX sentence_embedding IF NOT EXISTS
                 FOR (s:Sentence) ON (s.embedding)
                 OPTIONS {
