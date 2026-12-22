@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from app.api import analyze, ingest, sentences, stats, tokenize
+from app.api import analyze, ingest, sentences, stats, tokenize, kanji 
 from app.db.neo4j import lifespan
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -21,7 +21,7 @@ app.include_router(ingest.router, prefix="/ingest", tags=["ingest"])
 app.include_router(analyze.router, prefix="/analyze", tags=["analyze"])
 app.include_router(sentences.router, prefix="/sentences", tags=["sentences"])
 app.include_router(tokenize.router, prefix="/tokenize", tags=["tokenize"])
-
+app.include_router(kanji.router, prefix="/kanji" , tags=["kanji"])
 
 @app.get("/health")
 def health() -> dict[str, str]:

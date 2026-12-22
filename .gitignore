@@ -29,6 +29,8 @@ htmlcov/
 data/*.jsonl
 data/*.csv
 data/tatoeba/
+data/kanjidic/
+backups/
 !data/sample_sentences.jsonl
 
 chroma_db/
