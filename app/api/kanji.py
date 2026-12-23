@@ -1,10 +1,28 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from neo4j import AsyncDriver
-from app.models.kanji import KanjiDetail
+from app.models.kanji import Kanji, KanjiDetail
+from app.models.sentence import JLPTLevel
 
 from app.api.deps import get_neo4j_driver
 
 router = APIRouter()
+
+@router.get("", response_model=list[Kanji])
+async def list_kanji_by_jlpt(
+    jlpt: JLPTLevel,
+    limit: int = Query(50, ge=1, le=500),
+    offset: int = Query(0, ge=0),
+    driver: AsyncDriver = Depends(get_neo4j_driver),
+):
+    async with driver.session() as s:
+        result = await s.run("""
+            MATCH (k:Kanji {jlpt: $jlpt})
+            RETURN k {.character, .meanings, .onyomi, .kunyomi, .stroke_count,
+                      .grade, .jlpt, .radical, .frequency} AS k
+            ORDER BY k.frequency, k.character
+            SKIP $offset LIMIT $limit
+        """, jlpt=jlpt.value, limit=limit, offset=offset)
+        return [Kanji(**r["k"]) async for r in result]
 
 @router.get("/{character}", response_model=KanjiDetail)
 async def get_kanji(character: str, driver: AsyncDriver = Depends(get_neo4j_driver)):

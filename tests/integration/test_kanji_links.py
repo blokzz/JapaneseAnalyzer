@@ -46,8 +46,7 @@ async def stale_graph(test_driver):
 
 
 async def test_retokenize_replaces_stale_words(stale_graph, mock_tokenizer):
-    # "猫" has no sentence but a card points to it.
-    for _ in range(2):  # safe to run again
+    for _ in range(2):  
         await retokenize(stale_graph, mock_tokenizer, keep=["猫"])
 
     assert await _lemmas(stale_graph) == {"私", "は", "学生", "です", "お疲れ様でした", "猫"}
@@ -71,3 +70,22 @@ async def test_unknown_kanji_returns_404(test_app):
 
     async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://t") as c:
         assert (await c.get("/kanji/x")).status_code == 404
+
+
+async def test_list_kanji_by_jlpt(test_app, test_driver):
+    from httpx import ASGITransport, AsyncClient
+
+    async with test_driver.session() as s:
+        await s.run("""
+            UNWIND [["勉", "N4", null], ["人", "N5", 5], ["日", "N5", 1], ["雨", "N5", null]] AS k
+            CREATE (:Kanji {character: k[0], jlpt: k[1], frequency: k[2],
+                            meanings: ["m"], onyomi: [], kunyomi: []})
+        """)
+
+    async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://t") as c:
+        async def chars(query: str) -> list[str]:
+            return [k["character"] for k in (await c.get(f"/kanji?{query}")).json()]
+
+        assert await chars("jlpt=N5") == ["日", "人", "雨"]
+        assert await chars("jlpt=N5&limit=1&offset=1") == ["人"]
+        assert (await c.get("/kanji?jlpt=N9")).status_code == 422
