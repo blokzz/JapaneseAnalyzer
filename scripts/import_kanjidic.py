@@ -3,6 +3,10 @@
 Usage:
     python -m scripts.import_kanjidic
     python -m scripts.import_kanjidic --path data/kanjidic/kanjidic2.xml
+
+JLPT levels are NOT taken from KANJIDIC: it only has the pre-2010 levels 1-4,
+and old level 2 was split into N2 and N3, so N3 cannot be derived from it.
+Run `python -m scripts.import_jlpt_new` afterwards to set N5-N1.
 """
 import argparse
 import asyncio
@@ -13,13 +17,6 @@ from loguru import logger
 from tqdm import tqdm
 
 from app.db.neo4j import neo4j_client
-
-JLPT_OLD_TO_NEW = {
-    1: "N1",
-    2: "N2",
-    3: "N3",
-    4: "N5",
-}
 
 
 def parse_kanjidic(xml_path: Path) -> list[dict]:
@@ -40,7 +37,6 @@ def parse_kanjidic(xml_path: Path) -> list[dict]:
             "kunyomi": [],
             "stroke_count": None,
             "grade": None,
-            "jlpt": None,
             "radical": None,
             "frequency": None,
         }
@@ -54,11 +50,6 @@ def parse_kanjidic(xml_path: Path) -> list[dict]:
             sc = misc.find("stroke_count")
             if sc is not None and sc.text:
                 entry["stroke_count"] = int(sc.text)
-
-            jlpt = misc.find("jlpt")
-            if jlpt is not None and jlpt.text:
-                old_level = int(jlpt.text)
-                entry["jlpt"] = JLPT_OLD_TO_NEW.get(old_level)
 
             freq = misc.find("freq")
             if freq is not None and freq.text:
@@ -112,7 +103,6 @@ async def _import_tx(tx, batch: list[dict]) -> None:
             kn.kunyomi = k.kunyomi,
             kn.stroke_count = k.stroke_count,
             kn.grade = k.grade,
-            kn.jlpt = k.jlpt,
             kn.radical = k.radical,
             kn.frequency = k.frequency,
             kn.enriched_at = datetime()
@@ -127,6 +117,7 @@ async def main(xml_path: Path) -> None:
         data = parse_kanjidic(xml_path)
         await import_kanjidic(data)
         logger.success(f"Enriched {len(data)} Kanji nodes")
+        logger.info("JLPT levels are set separately: python -m scripts.import_jlpt_new")
     finally:
         await neo4j_client.close()
 

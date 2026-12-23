@@ -30,6 +30,7 @@ data/*.jsonl
 data/*.csv
 data/tatoeba/
 data/kanjidic/
+data/kanji-data/
 backups/
 !data/sample_sentences.jsonl
 
